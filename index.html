@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentHub — AI Agent Marketplace</title>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js">
+    </script>
+
+    <style>
+        :root {
+            --bg-primary: #0f1119;
+            --bg-secondary: #1a1d2b;
+            --bg-card: #1e2132;
+            --bg-glass: rgba(30, 33, 50, 0.7);
+            --bg-input: #252839;
+            --border: #2a2d3d;
+            --border-light: #323550;
+            --text-primary: #e8eaf0;
+            --text-secondary: #a0a5b8;
+            --text-muted: #6b7084;
+            --accent: #5b6af0;
+            --accent-hover: #6f7df7;
+            --accent-glow: rgba(91, 106, 240, 0.3);
+            --green: #3dd68c;
+            --green-bg: rgba(61, 214, 140, 0.12);
+            --orange: #f5a623;
+            --orange-bg: rgba(245, 166, 35, 0.12);
+            --red: #f04770;
+            --red-bg: rgba(240, 71, 112, 0.12);
+            --purple: #a78bfa;
+            --purple-bg: rgba(167, 139, 250, 0.12);
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 40px var(--accent-glow);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --sidebar-w: 260px;
+            --sidebar-collapsed: 68px;
+            --topbar-h: 60px;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f5f6fa;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-glass: rgba(255, 255, 255, 0.75);
+            --bg-input: #f0f1f5;
+            --border: #e2e4ea;
+            --border-light: #dde0e8;
+            --text-primary: #1a1d2b;
+            --text-secondary: #555a6e;
+            --text-muted: #8b8fa0;
+            --accent: #4f5de0;
+            --accent-hover: #5b6af0;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 0 40px rgba(79, 93, 224, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            font-size: 15px;
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: background var(--transition), color var(--transition);
+            overflow-x: hidden;
+            line-height: 1.5;
+            letter-spacing: -0.01em;
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-light);
+            border-radius: 10px;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-w);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transition: width var(--transition), transform var(--transition);
+            overflow: hidden;
+        }
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed);
+        }
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 20px;
+            height: var(--topbar-h);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .sidebar-logo .logo-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: #fff;
+            flex-shrink: 0;
+            font-weight: 700;
+        }
+        .sidebar-logo .logo-text {
+            font-weight: 700;
+            font-size: 1.2rem;
+            white-space: nowrap;
+            opacity: 1;
+            transition: opacity var(--transition);
+            letter-spacing: -0.02em;
+        }
+        .sidebar.collapsed .logo-text {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+        }
+        .sidebar-nav .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all var(--transition);
+            color: var(--text-secondary);
+            font-weight: 500;
+            white-space: nowrap;
+            position: relative;
+            font-size: 0.9rem;
+        }
+        .sidebar-nav .nav-item:hover {
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+        .sidebar-nav .nav-item.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: var(--shadow-glow);
+        }
+        .sidebar-nav .nav-item .nav-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            width: 22px;
+            text-align: center;
+        }
+        .sidebar-nav .nav-item .nav-label {
+            opacity: 1;
+            transition: opacity var(--transition);
+        }
+        .sidebar.collapsed .nav-label {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+        }
+        .sidebar-footer {
+            padding: 12px 14px;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .sidebar-toggle {
+            position: absolute;
+            top: 18px;
+            right: -13px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            cursor: pointer;
+            z-index: 101;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+            transition: all var(--transition);
+        }
+        .sidebar-toggle:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .main-wrapper {
+            margin-left: var(--sidebar-w);
+            transition: margin-left var(--transition);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar.collapsed~.main-wrapper {
+            margin-left: var(--sidebar-collapsed);
+        }
+        .topbar {
+            height: var(--topbar-h);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            gap: 16px;
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .topbar-left .page-title {
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .theme-toggle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+            color: var(--text-secondary);
+        }
+        .theme-toggle:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            overflow: hidden;
+        }
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .user-avatar:hover {
+            box-shadow: var(--shadow-glow);
+        }
+        .content-area {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .panel {
+            display: none;
+            animation: fadeSlideIn 0.35s ease;
+        }
+        .panel.active {
+            display: block;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            box-shadow: var(--shadow-sm);
+            transition: all var(--transition);
+        }
+        .card:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--border-light);
+        }
+        .card-header {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 12px;
+            letter-spacing: -0.01em;
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+        .stat-card .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 18px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            transition: all var(--transition);
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            font-family: var(--font);
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            box-shadow: var(--shadow-glow);
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover {
+            border-color: var(--border-light);
+            background: var(--bg-card);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid var(--border);
+            color: var(--text-primary);
+        }
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        .btn-lg {
+            padding: 12px 24px;
+            font-size: 1rem;
+        }
+        .btn-icon {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 50%;
+            justify-content: center;
+        }
+        .btn-danger {
+            background: var(--red);
+            color: #fff;
+        }
+        .btn-danger:hover {
+            opacity: 0.85;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .btn-google {
+            background: #fff;
+            color: #333;
+            border: 1.5px solid #ddd;
+            font-weight: 500;
+        }
+        .btn-google:hover {
+            background: #f5f5f5;
+            border-color: #ccc;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 14px;
+        }
+        .input-group label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            letter-spacing: -0.01em;
+        }
+        .input-group input,
+        .input-group textarea,
+        .input-group select {
+            background: var(--bg-input);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 0.9rem;
+            transition: all var(--transition);
+            outline: none;
+            letter-spacing: -0.01em;
+        }
+        .input-group input:focus,
+        .input-group textarea:focus,
+        .input-group select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .input-group textarea {
+            resize: vertical;
+            min-height: 90px;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85rem;
+        }
+        .input-row {
+            display: flex;
+            gap: 12px;
+        }
+        .input-row .input-group {
+            flex: 1;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        .badge-green {
+            background: var(--green-bg);
+            color: var(--green);
+        }
+        .badge-purple {
+            background: var(--purple-bg);
+            color: var(--purple);
+        }
+        .badge-orange {
+            background: var(--orange-bg);
+            color: var(--orange);
+        }
+        .badge-red {
+            background: var(--red-bg);
+            color: var(--red);
+        }
+        .badge-accent {
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+
+        .agent-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        .agent-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent);
+        }
+        .agent-card .agent-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+        .agent-card .agent-title {
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: -0.01em;
+        }
+        .agent-card .agent-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .agent-card .agent-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .search-bar input {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg-input);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 16px;
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 0.9rem;
+            outline: none;
+            transition: all var(--transition);
+        }
+        .search-bar input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .filter-pills {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .filter-pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: 500;
+            border: 1.5px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            transition: all var(--transition);
+            white-space: nowrap;
+            font-family: var(--font);
+        }
+        .filter-pill.active,
+        .filter-pill:hover {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th,
+        td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background: var(--bg-input);
+            font-weight: 700;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        tr:hover td {
+            background: var(--bg-input);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 28px 32px;
+            width: 90%;
+            max-width: 440px;
+            box-shadow: var(--shadow-lg);
+            animation: scaleIn 0.25s ease;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.94);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .modal h2 {
+            font-size: 1.3rem;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+        .modal .modal-sub {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.85rem;
+            animation: slideInRight 0.3s ease;
+            pointer-events: auto;
+            box-shadow: var(--shadow-md);
+            letter-spacing: -0.01em;
+        }
+        .toast-success {
+            background: #1a3d2b;
+            color: #3dd68c;
+            border: 1px solid #2a5a3d;
+        }
+        .toast-error {
+            background: #3d1a2b;
+            color: #f04770;
+            border: 1px solid #5a2a3d;
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .output-panel {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px 20px;
+            min-height: 120px;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            position: relative;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .output-panel .cursor-blink {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: var(--accent);
+            animation: blink 0.7s infinite;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+            border-radius: 1px;
+        }
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+        }
+        .loading-dots {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            padding: 10px 0;
+        }
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: bounce 1.2s infinite;
+        }
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes bounce {
+            0%,
+            80%,
+            100% {
+                transform: scale(0.6);
+                opacity: 0.4;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .api-key-display {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: var(--bg-input);
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            letter-spacing: 0.08em;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            height: 160px;
+            padding: 10px 0;
+        }
+        .bar-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            height: 100%;
+            justify-content: flex-end;
+        }
+        .bar-fill {
+            width: 100%;
+            max-width: 48px;
+            border-radius: 6px 6px 0 0;
+            transition: height var(--transition);
+            min-width: 28px;
+        }
+        .bar-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .divider-text {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 12px 0;
+            color: var(--text-muted);
+        }
+        .divider-text hr {
+            flex: 1;
+            border-color: var(--border);
+        }
+        .divider-text span {
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: var(--sidebar-w);
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0);
+                width: var(--sidebar-w);
+            }
+            .sidebar.collapsed {
+                width: var(--sidebar-w);
+            }
+            .main-wrapper {
+                margin-left: 0 !important;
+            }
+            .sidebar-toggle {
+                display: none;
+            }
+            .mobile-menu-btn {
+                display: flex !important;
+            }
+            .card-grid {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            }
+        }
+        @media (max-width: 640px) {
+            .content-area {
+                padding: 12px;
+            }
+            .topbar {
+                padding: 0 12px;
+            }
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+            .input-row {
+                flex-direction: column;
+            }
+            .search-bar {
+                flex-direction: column;
+            }
+            .modal {
+                padding: 20px;
+                width: 95%;
+            }
+            .bar-chart {
+                height: 100px;
+                gap: 6px;
+            }
+        }
+        .mobile-menu-btn {
+            display: none;
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            cursor: pointer;
+            font-size: 1.2rem;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 99;
+        }
+        .sidebar-overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">AH</div>
+            <span class="logo-text">AgentHub</span>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav">
+            <div class="nav-item active" data-panel="dashboard" onclick="navigateTo('dashboard', this)">
+                <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+            </div>
+            <div class="nav-item" data-panel="marketplace" onclick="navigateTo('marketplace', this)">
+                <span class="nav-icon">🛒</span><span class="nav-label">Marketplace</span>
+            </div>
+            <div class="nav-item" data-panel="create-agent" onclick="navigateTo('create-agent', this)">
+                <span class="nav-icon">⚡</span><span class="nav-label">Create Agent</span>
+            </div>
+            <div class="nav-item" data-panel="run-agent" onclick="navigateTo('run-agent', this)">
+                <span class="nav-icon">▶️</span><span class="nav-label">Run Agent</span>
+            </div>
+            <div class="nav-item" data-panel="admin" onclick="navigateTo('admin', this)" id="adminNavItem" style="display:none;">
+                <span class="nav-icon">🛡️</span><span class="nav-label">Admin Panel</span>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="nav-item" onclick="handleLogout()" style="cursor:pointer;">
+                <span class="nav-icon">🚪</span><span class="nav-label">Logout</span>
+            </div>
+        </div>
+        <button class="sidebar-toggle" id="sidebarToggleBtn" onclick="toggleSidebar()" title="Toggle sidebar">◀</button>
+    </aside>
+
+    <div class="main-wrapper" id="mainWrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
+                <span class="page-title" id="pageTitle">Dashboard</span>
+            </div>
+            <div class="topbar-right">
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme" id="themeToggleBtn">🌙</button>
+                <div class="user-avatar" id="userAvatar" onclick="openProfileModal()" title="Profile">?</div>
+            </div>
+        </header>
+
+        <div class="content-area" id="contentArea">
+            <!-- Dashboard -->
+            <div class="panel active" id="panel-dashboard">
+                <div class="card-grid" style="margin-bottom:20px;">
+                    <div class="card stat-card"><div class="stat-value" id="statTotalRuns">0</div><div class="stat-label">Total Agent Runs</div></div>
+                    <div class="card stat-card"><div class="stat-value" id="statAgents">0</div><div class="stat-label">Available Agents</div></div>
+                    <div class="card stat-card"><div class="stat-value" id="statMyAgents">0</div><div class="stat-label">My Created Agents</div></div>
+                    <div class="card stat-card"><div class="stat-value" id="statApiStatus">—</div><div class="stat-label">API Key Status</div></div>
+                </div>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                    <div class="card" style="flex:1;min-width:300px;">
+                        <div class="card-header">🔑 API Key Management (BYOK)</div>
+                        <div style="margin-bottom:10px;"><span style="font-size:0.8rem;color:var(--text-muted);">Current Key:</span><div class="api-key-display" id="apiKeyDisplay">No API key set</div></div>
+                        <div class="input-group"><label>Set / Update API Key</label><input type="password" id="apiKeyInput" placeholder="sk-... or your-provider-key"></div>
+                        <button class="btn btn-primary" onclick="saveApiKey()">💾 Save API Key</button>
+                        <button class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="clearApiKey()">Clear</button>
+                    </div>
+                    <div class="card" style="flex:1;min-width:300px;">
+                        <div class="card-header">📋 Recent Usage</div>
+                        <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Time</th><th>Status</th></tr></thead><tbody id="recentUsageTable"><tr><td colspan="3" style="color:var(--text-muted);text-align:center;">No usage yet</td></tr></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Marketplace -->
+            <div class="panel" id="panel-marketplace">
+                <div class="search-bar" style="margin-bottom:20px;">
+                    <input type="text" id="marketSearch" placeholder="Search agents..." oninput="renderMarketplace()">
+                    <div class="filter-pills" id="filterPills"></div>
+                </div>
+                <div class="card-grid" id="marketplaceGrid"><div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted);"><div class="loading-dots"><span></span><span></span><span></span></div><p style="margin-top:8px;">Loading agents...</p></div></div>
+            </div>
+
+            <!-- Create Agent -->
+            <div class="panel" id="panel-create-agent">
+                <div class="card" style="max-width:800px;">
+                    <div class="card-header">🛠️ Agent Builder</div>
+                    <div class="input-row">
+                        <div class="input-group"><label>Agent Name *</label><input type="text" id="agentName" placeholder="e.g., Blog Post Generator"></div>
+                        <div class="input-group"><label>Category *</label><select id="agentCategory"><option value="">Select...</option><option>Content Creation</option><option>Data Analysis</option><option>Code Assistant</option><option>Creative Writing</option><option>Business</option><option>Research</option><option>Customer Support</option><option>Education</option><option>Other</option></select></div>
+                    </div>
+                    <div class="input-group"><label>Description</label><textarea id="agentDesc" placeholder="What does this agent do?"></textarea></div>
+                    <div class="input-group"><label>Tags (comma-separated)</label><input type="text" id="agentTags" placeholder="blog, writing, SEO"></div>
+                    <hr style="border-color:var(--border);margin:16px 0;">
+                    <div style="font-weight:700;margin-bottom:8px;">📥 Input Builder</div>
+                    <div id="inputBuilderContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+                    <button class="btn btn-outline btn-sm" onclick="addInputField()" style="margin-top:8px;">+ Add Input Field</button>
+                    <hr style="border-color:var(--border);margin:16px 0;">
+                    <div class="input-group"><label>System Prompt (use {{variable}} for inputs)</label><textarea id="agentPrompt" placeholder="You are an AI that helps with... User input: {{user_input}}"></textarea></div>
+                    <div class="input-row">
+                        <div class="input-group"><label>Model</label><select id="agentModel"><option>GPT-4o</option><option>Claude 3.5 Sonnet</option><option>Gemini Pro</option><option>Llama 3 70B</option><option>Mistral Large</option></select></div>
+                        <div class="input-group"><label>Temperature: <span id="tempValue">0.7</span></label><input type="range" id="agentTemp" min="0" max="2" step="0.1" value="0.7" oninput="document.getElementById('tempValue').textContent=this.value"></div>
+                        <div class="input-group"><label>Max Tokens</label><select id="agentMaxTokens"><option>256</option><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select></div>
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;margin-top:8px;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;font-size:0.85rem;"><input type="checkbox" id="agentPublished" checked> Published (visible in marketplace)</label></div>
+                    <button class="btn btn-primary btn-lg" onclick="saveAgent()" style="margin-top:16px;">💾 Save Agent</button>
+                    <span id="agentEditId" style="display:none;"></span>
+                    <button class="btn btn-outline btn-sm" onclick="resetAgentForm()" style="margin-left:8px;">Reset Form</button>
+                </div>
+                <div class="card" style="max-width:800px;margin-top:16px;"><div class="card-header">📝 My Agents</div><div id="myAgentsList" style="display:flex;flex-direction:column;gap:8px;"><div style="color:var(--text-muted);padding:12px;">Loading your agents...</div></div></div>
+            </div>
+
+            <!-- Run Agent -->
+            <div class="panel" id="panel-run-agent">
+                <div class="card" style="max-width:750px;">
+                    <div class="card-header">▶️ Execute Agent</div>
+                    <div class="input-group"><label>Select Agent</label><select id="runAgentSelect" onchange="onRunAgentSelected()"><option value="">— Choose an agent —</option></select></div>
+                    <div id="runAgentDetails" style="display:none;">
+                        <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;" id="runAgentDesc"></div>
+                        <div id="runAgentInputs"></div>
+                        <button class="btn btn-primary btn-lg" onclick="executeAgent()" id="executeBtn">🚀 Run Agent</button>
+                        <div id="runLoading" style="display:none;margin:12px 0;"><div class="loading-dots"><span></span><span></span><span></span></div><span style="font-size:0.8rem;color:var(--text-muted);">AI processing your request...</span></div>
+                        <div id="runOutput" style="display:none;margin-top:12px;"><div class="card-header">📤 Output</div><div class="output-panel" id="runOutputContent"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin -->
+            <div class="panel" id="panel-admin">
+                <div class="card" style="margin-bottom:20px;"><div class="card-header">📊 Analytics Overview (Live Data)</div><div class="card-grid" id="adminStatsGrid"><div class="card stat-card"><div class="stat-value">...</div><div class="stat-label">Total Users</div></div><div class="card stat-card"><div class="stat-value">...</div><div class="stat-label">Total Agents</div></div><div class="card stat-card"><div class="stat-value">...</div><div class="stat-label">Total Runs</div></div><div class="card stat-card"><div class="stat-value">...</div><div class="stat-label">Pending Approvals</div></div></div></div>
+                <div class="card" style="margin-bottom:20px;"><div class="card-header">📈 API Usage (Last 7 Days — Live)</div><div class="bar-chart" id="adminBarChart"><div style="width:100%;text-align:center;color:var(--text-muted);padding:40px;">Loading chart data...</div></div></div>
+                <div class="card" style="margin-bottom:20px;"><div class="card-header">👥 User Management</div><div class="table-wrap"><table><thead><tr><th>Email</th><th>Role</th><th>API Key Set</th><th>Joined</th><th>Total Runs</th></tr></thead><tbody id="adminUserTable"><tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Loading users...</td></tr></tbody></table></div></div>
+                <div class="card"><div class="card-header">✅ Agent Approval Queue</div><div class="table-wrap"><table><thead><tr><th>Agent Name</th><th>Creator</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminApprovalTable"><tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Loading...</td></tr></tbody></table></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div class="modal-overlay" id="authModalOverlay" style="display:flex;">
+        <div class="modal" id="authModal">
+            <h2 id="authModalTitle">Welcome to AgentHub</h2>
+            <p class="modal-sub" id="authModalSub">Sign in to manage and run AI agents with your own API keys</p>
+            <button class="btn btn-google" onclick="signInWithGoogle()" style="width:100%;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;">
+                <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                Sign in with Google
+            </button>
+            <div class="divider-text"><hr><span>or continue with email</span><hr></div>
+            <div id="authError" style="color:var(--red);font-size:0.8rem;margin-bottom:10px;display:none;"></div>
+            <div class="input-group"><label>Email</label><input type="email" id="authEmail" placeholder="you@example.com"></div>
+            <div class="input-group"><label>Password</label><input type="password" id="authPassword" placeholder="Enter password"></div>
+            <div class="input-group" id="authConfirmGroup" style="display:none;"><label>Confirm Password</label><input type="password" id="authConfirmPassword" placeholder="Confirm password"></div>
+            <button class="btn btn-primary btn-lg" onclick="handleEmailAuth()" style="width:100%;" id="authSubmitBtn">Sign In</button>
+            <p style="text-align:center;margin-top:12px;font-size:0.85rem;color:var(--text-muted);"><span id="authToggleText">Don't have an account?</span> <a href="#" onclick="toggleAuthMode()" style="color:var(--accent);font-weight:600;text-decoration:none;" id="authToggleLink">Sign Up</a></p>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Profile Modal -->
+    <div class="modal-overlay" id="profileModalOverlay" style="display:none;">
+        <div class="modal"><h2>👤 Profile</h2><p class="modal-sub">Manage your account</p><div id="profileInfo"></div><button class="btn btn-outline" onclick="closeProfileModal()" style="width:100%;margin-top:12px;">Close</button></div>
+    </div>
+
+    <script>
+        // ==================== FIREBASE CONFIGURATION ====================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCOMGBueEVfJk3Y1L7BXsZW6CWzY5rBK8o",
+            authDomain: "agenthub-685de.firebaseapp.com",
+            databaseURL: "https://agenthub-685de-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "agenthub-685de",
+            storageBucket: "agenthub-685de.firebasestorage.app",
+            messagingSenderId: "604804207720",
+            appId: "1:604804207720:web:72357641aa7317825a97dd"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const rtdb = firebase.database();
+
+        db.enablePersistence({ synchronizeTabs: true }).catch((err) => {
+            if (err.code === 'failed-precondition') console.warn('Firestore persistence unavailable');
+        });
+
+        // ==================== GLOBAL STATE ====================
+        let currentFirebaseUser = null;
+        let currentUserProfile = null;
+        let allAgents = [];
+        let allUsage = [];
+        let activePanel = 'dashboard';
+        let isAuthModeLogin = true;
+        let editingAgentId = null;
+        let inputFieldCounter = 0;
+        let streamingTimeout = null;
+        let unsubUserProfile = null;
+        let unsubAgents = null;
+        let unsubUsage = null;
+
+        // ==================== UTILITIES ====================
+        const $ = (id) => document.getElementById(id);
+        const qs = (sel) => document.querySelector(sel);
+        const qsa = (sel) => document.querySelectorAll(sel);
+        const generateId = () => db.collection('_dummy').doc().id;
+
+        function formatDate(ts) {
+            if (!ts) return '—';
+            const d = ts?.toDate ? ts.toDate() : new Date(ts);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function maskApiKey(key) {
+            if (!key || key.length < 8) return key || '—';
+            return key.slice(0, 4) + '•'.repeat(Math.min(key.length - 8, 20)) + key.slice(-4);
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = $('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s'; }, 3000);
+            setTimeout(() => toast.remove(), 3300);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function detectProviderFromKey(key) {
+            if (!key) return 'unknown';
+            if (key.startsWith('sk-ant-')) return 'anthropic';
+            if (key.startsWith('sk-')) return 'openai';
+            if (key.startsWith('AIza')) return 'google';
+            return 'unknown';
+        }
+
+        // ==================== AUTH ====================
+        function initAuthListener() {
+            auth.onAuthStateChanged(async (firebaseUser) => {
+                if (firebaseUser) {
+                    currentFirebaseUser = firebaseUser;
+                    $('authModalOverlay').style.display = 'none';
+                    if (unsubUserProfile) unsubUserProfile();
+                    unsubUserProfile = db.collection('users').doc(firebaseUser.uid).onSnapshot(async (doc) => {
+                        if (!doc.exists) {
+                            const newProfile = {
+                                email: firebaseUser.email,
+                                displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] ||
+                                    'User',
+                                photoURL: firebaseUser.photoURL || null,
+                                apiKey: null,
+                                apiKeyProvider: null,
+                                role: 'user',
+                                totalRuns: 0,
+                                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                            };
+                            await db.collection('users').doc(firebaseUser.uid).set(newProfile);
+                            currentUserProfile = { id: firebaseUser.uid, ...newProfile };
+                        } else {
+                            currentUserProfile = { id: doc.id, ...doc.data() };
+                        }
+                        rtdb.ref(`presence/${firebaseUser.uid}`).set({
+                            online: true,
+                            lastSeen: firebase.database.ServerValue.TIMESTAMP,
+                            email: firebaseUser.email
+                        });
+                        rtdb.ref(`presence/${firebaseUser.uid}`).onDisconnect().update({ online: false });
+                        setupDataListeners();
+                        refreshAllUI();
+                        navigateTo('dashboard', qs('.nav-item[data-panel="dashboard"]'));
+                    });
+                } else {
+                    currentFirebaseUser = null;
+                    currentUserProfile = null;
+                    cleanupAllListeners();
+                    $('authModalOverlay').style.display = 'flex';
+                    $('userAvatar').innerHTML = '?';
+                    $('adminNavItem').style.display = 'none';
+                }
+            });
+        }
+
+        async function signInWithGoogle() {
+            try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await auth.signInWithPopup(provider);
+            } catch (error) {
+                console.error('Google sign-in error:', error);
+                if (error.code !== 'auth/popup-closed-by-user') showToast('Google sign-in failed.', 'error');
+            }
+        }
+
+        async function handleEmailAuth() {
+            const email = $('authEmail').value.trim();
+            const password = $('authPassword').value;
+            $('authError').style.display = 'none';
+            if (!email || !password) { $('authError').textContent = 'Please fill in all fields.';
+                $('authError').style.display = 'block'; return; }
+            try {
+                if (isAuthModeLogin) { await auth.signInWithEmailAndPassword(email, password); } else {
+                    const cp = $('authConfirmPassword').value;
+                    if (password !== cp) { $('authError').textContent = 'Passwords do not match.';
+                        $('authError').style.display = 'block'; return; }
+                    if (password.length < 6) { $('authError').textContent =
+                            'Password must be at least 6 characters.';
+                        $('authError').style.display = 'block'; return; }
+                    const result = await auth.createUserWithEmailAndPassword(email, password);
+                    await result.user.updateProfile({ displayName: email.split('@')[0] });
+                }
+            } catch (error) {
+                const map = { 'auth/user-not-found': 'No account found.',
+                    'auth/wrong-password': 'Incorrect password.', 'auth/invalid-credential': 'Invalid credentials.',
+                    'auth/email-already-in-use': 'Email already exists.', 'auth/weak-password': 'Password too weak.',
+                    'auth/invalid-email': 'Invalid email.', 'auth/too-many-requests': 'Too many attempts.' };
+                $('authError').textContent = map[error.code] || 'Authentication failed.';
+                $('authError').style.display = 'block';
+            }
+        }
+
+        function toggleAuthMode() {
+            isAuthModeLogin = !isAuthModeLogin;
+            if (isAuthModeLogin) {
+                $('authModalTitle').textContent = 'Welcome to AgentHub';
+                $('authSubmitBtn').textContent = 'Sign In';
+                $('authToggleText').textContent = "Don't have an account?";
+                $('authToggleLink').textContent = 'Sign Up';
+                $('authConfirmGroup').style.display = 'none';
+            } else {
+                $('authModalTitle').textContent = 'Create Account';
+                $('authSubmitBtn').textContent = 'Create Account';
+                $('authToggleText').textContent = 'Already have an account?';
+                $('authToggleLink').textContent = 'Sign In';
+                $('authConfirmGroup').style.display = 'flex';
+            }
+            $('authError').style.display = 'none';
+            $('authEmail').value = '';
+            $('authPassword').value = '';
+            $('authConfirmPassword').value = '';
+        }
+
+        async function handleLogout() {
+            if (streamingTimeout) clearTimeout(streamingTimeout);
+            try {
+                if (currentFirebaseUser) await rtdb.ref(`presence/${currentFirebaseUser.uid}`).remove();
+                cleanupAllListeners();
+                await auth.signOut();
+                showToast('Logged out successfully.');
+            } catch (error) { console.error('Logout error:', error); }
+        }
+
+        // ==================== DATA LISTENERS ====================
+        function setupDataListeners() {
+            if (!currentFirebaseUser) return;
+            if (unsubAgents) unsubAgents();
+            unsubAgents = db.collection('agents').orderBy('createdAt', 'desc').onSnapshot((snapshot) => {
+                allAgents = [];
+                snapshot.forEach(doc => allAgents.push({ id: doc.id, ...doc.data() }));
+                renderMarketplace();
+                populateRunAgentSelect();
+                renderMyAgentsList();
+                if (activePanel === 'admin') renderAdminPanel();
+            }, (error) => { console.error('Agents listener error:', error); });
+            if (unsubUsage) unsubUsage();
+            unsubUsage = db.collection('usage').where('userId', '==', currentFirebaseUser.uid).orderBy('timestamp',
+                'desc').limit(50).onSnapshot((snapshot) => {
+                allUsage = [];
+                snapshot.forEach(doc => allUsage.push({ id: doc.id, ...doc.data() }));
+                if (activePanel === 'dashboard') renderDashboard();
+            }, (error) => { console.error('Usage listener error:', error); });
+        }
+
+        function cleanupAllListeners() {
+            if (unsubUserProfile) { unsubUserProfile();
+                unsubUserProfile = null; }
+            if (unsubAgents) { unsubAgents();
+                unsubAgents = null; }
+            if (unsubUsage) { unsubUsage();
+                unsubUsage = null; }
+            allAgents = [];
+            allUsage = [];
+        }
+
+        // ==================== CRUD ====================
+        async function saveApiKey() {
+            if (!currentFirebaseUser) { showToast('Please sign in first.', 'error'); return; }
+            const key = $('apiKeyInput').value.trim();
+            if (!key) { showToast('Please enter an API key.', 'error'); return; }
+            try {
+                await db.collection('users').doc(currentFirebaseUser.uid).update({
+                    apiKey: key,
+                    apiKeyProvider: detectProviderFromKey(key),
+                    apiKeyUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                showToast('API key saved! 🔑');
+                $('apiKeyInput').value = '';
+            } catch (error) { console.error('Save API key error:', error);
+                showToast('Failed to save API key.', 'error'); }
+        }
+
+        async function clearApiKey() {
+            if (!currentFirebaseUser) return;
+            try {
+                await db.collection('users').doc(currentFirebaseUser.uid).update({
+                    apiKey: firebase.firestore.FieldValue.delete(),
+                    apiKeyProvider: firebase.firestore.FieldValue.delete(),
+                    apiKeyUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                showToast('API key cleared.');
+                $('apiKeyInput').value = '';
+            } catch (error) { console.error('Clear API key error:', error);
+                showToast('Failed to clear API key.', 'error'); }
+        }
+
+        function addInputField(data = null) {
+            const container = $('inputBuilderContainer');
+            const idx = inputFieldCounter++;
+            const fieldId = data?.id || generateId();
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.style.cssText = 'padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+            div.dataset.fieldId = fieldId;
+            div.innerHTML = `
+                <div class="input-group" style="flex:1;min-width:100px;margin-bottom:0;"><label>Field Name (variable)</label><input type="text" class="field-name" value="${escapeHtml(data?.name||'')}" placeholder="e.g., topic" style="font-family:monospace;"></div>
+                <div class="input-group" style="flex:1;min-width:100px;margin-bottom:0;"><label>Label</label><input type="text" class="field-label" value="${escapeHtml(data?.label||'')}" placeholder="e.g., Topic"></div>
+                <div class="input-group" style="min-width:110px;margin-bottom:0;"><label>Type</label><select class="field-type" onchange="onFieldTypeChange(this)"><option value="text" ${data?.type==='text'?'selected':''}>Text</option><option value="int64" ${data?.type==='int64'?'selected':''}>Integer (int64)</option><option value="dropdown" ${data?.type==='dropdown'?'selected':''}>Dropdown</option></select></div>
+                <div class="input-group field-options-group" style="min-width:120px;margin-bottom:0;${data?.type==='dropdown'?'':'display:none;'}"><label>Options (comma)</label><input type="text" class="field-options" value="${data?.options?data.options.join(','):''}" placeholder="Option1, Option2"></div>
+                <div class="input-group" style="min-width:80px;margin-bottom:0;"><label>Required</label><select class="field-required"><option value="true" ${data?.required!==false?'selected':''}>Yes</option><option value="false" ${data?.required===false?'selected':''}>No</option></select></div>
+                <button class="btn btn-danger btn-sm btn-icon" onclick="this.closest('.card').remove()" title="Remove">✕</button>`;
+            container.appendChild(div);
+        }
+
+        function onFieldTypeChange(sel) {
+            const g = sel.closest('.card').querySelector('.field-options-group');
+            g.style.display = sel.value === 'dropdown' ? 'flex' : 'none';
+        }
+
+        function getInputFieldsFromBuilder() {
+            const inputs = [];
+            $('inputBuilderContainer').querySelectorAll('.card').forEach(card => {
+                const name = card.querySelector('.field-name')?.value?.trim();
+                const label = card.querySelector('.field-label')?.value?.trim();
+                const type = card.querySelector('.field-type')?.value;
+                const required = card.querySelector('.field-required')?.value === 'true';
+                const opts = card.querySelector('.field-options')?.value;
+                if (!name || !label) return;
+                const inp = { id: card.dataset.fieldId || generateId(), name, label, type, required };
+                if (type === 'dropdown' && opts) inp.options = opts.split(',').map(o => o.trim()).filter(Boolean);
+                inputs.push(inp);
+            });
+            return inputs;
+        }
+
+        async function saveAgent() {
+            if (!currentFirebaseUser) { showToast('Please sign in first.', 'error'); return; }
+            const name = $('agentName').value.trim();
+            const category = $('agentCategory').value;
+            const description = $('agentDesc').value.trim();
+            const tagsStr = $('agentTags').value.trim();
+            const prompt = $('agentPrompt').value.trim();
+            const model = $('agentModel').value;
+            const temperature = parseFloat($('agentTemp').value);
+            const maxTokens = parseInt($('agentMaxTokens').value);
+            const published = $('agentPublished').checked;
+            const inputs = getInputFieldsFromBuilder();
+            if (!name) { showToast('Agent name is required.', 'error'); return; }
+            if (!category) { showToast('Category is required.', 'error'); return; }
+            if (!prompt) { showToast('System prompt is required.', 'error'); return; }
+            if (inputs.length === 0) { showToast('Add at least one input field.', 'error'); return; }
+            const agentData = {
+                name,
+                category,
+                description,
+                tags: tagsStr ? tagsStr.split(',').map(t => t.trim()).filter(Boolean) : [],
+                creatorId: currentFirebaseUser.uid,
+                creatorEmail: currentFirebaseUser.email,
+                prompt,
+                inputs,
+                model,
+                temperature,
+                maxTokens,
+                published,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            try {
+                if (editingAgentId) { await db.collection('agents').doc(editingAgentId).update(agentData);
+                    showToast('Agent updated! ✨'); } else { agentData.createdAt = firebase.firestore.FieldValue
+                        .serverTimestamp();
+                    agentData.runCount = 0;
+                    await db.collection('agents').add(agentData);
+                    showToast('Agent created! 🚀'); }
+                resetAgentForm();
+            } catch (error) { console.error('Save agent error:', error);
+                showToast('Failed to save agent.', 'error'); }
+        }
+
+        function resetAgentForm() {
+            $('agentName').value = '';
+            $('agentCategory').value = '';
+            $('agentDesc').value = '';
+            $('agentTags').value = '';
+            $('agentPrompt').value = '';
+            $('agentModel').value = 'GPT-4o';
+            $('agentTemp').value = 0.7;
+            $('tempValue').textContent = '0.7';
+            $('agentMaxTokens').value = '1024';
+            $('agentPublished').checked = true;
+            $('inputBuilderContainer').innerHTML = '';
+            $('agentEditId').textContent = '';
+            editingAgentId = null;
+            inputFieldCounter = 0;
+        }
+
+        function editAgent(agentId) {
+            const agent = allAgents.find(a => a.id === agentId);
+            if (!agent || agent.creatorId !== currentFirebaseUser?.uid) return;
+            editingAgentId = agentId;
+            $('agentEditId').textContent = agentId;
+            $('agentName').value = agent.name || '';
+            $('agentCategory').value = agent.category || '';
+            $('agentDesc').value = agent.description || '';
+            $('agentTags').value = (agent.tags || []).join(', ');
+            $('agentPrompt').value = agent.prompt || '';
+            $('agentModel').value = agent.model || 'GPT-4o';
+            $('agentTemp').value = agent.temperature || 0.7;
+            $('tempValue').textContent = agent.temperature || 0.7;
+            $('agentMaxTokens').value = agent.maxTokens || 1024;
+            $('agentPublished').checked = agent.published || false;
+            $('inputBuilderContainer').innerHTML = '';
+            inputFieldCounter = 0;
+            (agent.inputs || []).forEach(inp => addInputField(inp));
+            navigateTo('create-agent', qs('.nav-item[data-panel="create-agent"]'));
+            $('contentArea').scrollTop = 0;
+            showToast('Editing: ' + agent.name);
+        }
+
+        async function deleteAgent(agentId) {
+            if (!confirm('Permanently delete this agent?')) return;
+            try { await db.collection('agents').doc(agentId).delete();
+                showToast('Agent deleted.'); } catch (error) { console.error(error);
+                showToast('Failed to delete agent.', 'error'); }
+        }
+
+        async function approveAgent(agentId) {
+            try {
+                await db.collection('agents').doc(agentId).update({
+                    published: true,
+                    approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    approvedBy: currentFirebaseUser.uid
+                });
+                showToast('Agent approved! ✅');
+            } catch (error) { console.error(error);
+                showToast('Failed to approve.', 'error'); }
+        }
+
+        // ==================== EXECUTION ====================
+        function onRunAgentSelected() {
+            const agentId = $('runAgentSelect').value;
+            if (!agentId) { $('runAgentDetails').style.display = 'none'; return; }
+            const agent = allAgents.find(a => a.id === agentId);
+            if (!agent) return;
+            $('runAgentDetails').style.display = 'block';
+            $('runAgentDesc').textContent = agent.description || '';
+            $('runOutput').style.display = 'none';
+            $('runLoading').style.display = 'none';
+            $('runOutputContent').textContent = '';
+            $('runAgentInputs').innerHTML = (agent.inputs || []).map(inp => {
+                if (inp.type === 'dropdown' && inp.options) return `<div class="input-group"><label>${escapeHtml(inp.label)} ${inp.required?'*':''}</label><select class="run-input" data-var-name="${escapeHtml(inp.name)}" data-required="${inp.required}">${inp.options.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}</select></div>`;
+                if (inp.type === 'int64') return `<div class="input-group"><label>${escapeHtml(inp.label)} ${inp.required?'*':''}</label><input type="number" class="run-input" data-var-name="${escapeHtml(inp.name)}" data-required="${inp.required}" data-type="int64" step="1" placeholder="${escapeHtml(inp.placeholder||'')}"></div>`;
+                return `<div class="input-group"><label>${escapeHtml(inp.label)} ${inp.required?'*':''}</label><input type="${inp.type==='number'?'number':'text'}" class="run-input" data-var-name="${escapeHtml(inp.name)}" data-required="${inp.required}" placeholder="${escapeHtml(inp.placeholder||'')}"></div>`;
+            }).join('');
+        }
+
+        function selectAgentToRun(agentId) { $('runAgentSelect').value = agentId;
+            onRunAgentSelected(); }
+
+        async function executeAgent() {
+            if (!currentFirebaseUser) { showToast('Please sign in.', 'error'); return; }
+            if (!currentUserProfile?.apiKey) { showToast('Set your API key first (Dashboard).', 'error'); return; }
+            const agentId = $('runAgentSelect').value;
+            if (!agentId) { showToast('Select an agent.', 'error'); return; }
+            const agent = allAgents.find(a => a.id === agentId);
+            if (!agent) return;
+            const inputEls = qsa('.run-input');
+            const inputValues = {};
+            let hasError = false;
+            inputEls.forEach(el => {
+                const v = el.value.trim();
+                const req = el.dataset.required === 'true';
+                if (req && !v) { el.style.borderColor = 'var(--red)';
+                    hasError = true; } else { el.style.borderColor = ''; }
+                if (el.dataset.type === 'int64' && v && (v.includes('.') || isNaN(parseInt(v)))) { el.style
+                        .borderColor = 'var(--red)';
+                    hasError = true; }
+                inputValues[el.dataset.varName] = v;
+            });
+            if (hasError) { showToast('Fill all required fields correctly.', 'error'); return; }
+            let finalPrompt = agent.prompt || '';
+            Object.keys(inputValues).forEach(k => { finalPrompt = finalPrompt.replace(new RegExp(
+                    `\\{\\{\\s*${k}\\s*\\}\\}`, 'gi'), inputValues[k] || ''); });
+            $('runOutput').style.display = 'none';
+            $('runLoading').style.display = 'block';
+            $('executeBtn').disabled = true;
+            $('runOutputContent').textContent = '';
+            const delay = 800 + Math.random() * 1500;
+            setTimeout(async () => {
+                $('runLoading').style.display = 'none';
+                $('runOutput').style.display = 'block';
+                $('executeBtn').disabled = false;
+                const mockResponse = generateMockResponse(agent, inputValues);
+                streamOutput(mockResponse);
+                try {
+                    const usageRef = db.collection('usage').doc();
+                    await usageRef.set({
+                        id: usageRef.id,
+                        userId: currentFirebaseUser.uid,
+                        userEmail: currentFirebaseUser.email,
+                        agentId: agent.id,
+                        agentName: agent.name,
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                        input: inputValues,
+                        output: mockResponse,
+                        modelUsed: agent.model,
+                        status: 'completed'
+                    });
+                    await db.collection('agents').doc(agent.id).update({ runCount: firebase.firestore.FieldValue
+                            .increment(1), lastRunAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    await db.collection('users').doc(currentFirebaseUser.uid).update({ totalRuns: firebase.firestore
+                            .FieldValue.increment(1) });
+                } catch (e) { console.error('Save usage error:', e); }
+            }, delay);
+        }
+
+        function generateMockResponse(agent, inputValues) {
+            const f = Object.values(inputValues)[0] || 'your request';
+            const r = {
+                'Content Creation': `📝 **Generated Content**\n\n# ${f}\n\n## Introduction\nUnderstanding "${f}" is critical in today's landscape.\n\n## Key Insights\n1. **Trend:** Growing at 24% annually.\n2. **Best Practice:** Structured approach recommended.\n3. **Future:** Innovation will drive adoption.\n\n---\n*Generated by AgentHub • ${agent.model}*`,
+                'Code Assistant': `💻 **Code Review**\n\n**Issues Found:** 3\n\n🔴 Line 12: Null reference possible.\n🟡 Line 28: Validate inputs.\n🟢 Line 45: Good modular design.\n\n**Rating:** 7.5/10`,
+                'Data Analysis': `📊 **Analysis**\n\n**Data:** ${f}\n\n### Trends\n- Primary metric: +12.4%\n- Seasonal peak: Q2-Q4\n- Correlation: r=0.78\n\n### Recommendations\n1. Investigate anomalies\n2. Automate monitoring`,
+                'Creative Writing': `✨ **Story**\n\nThe clock struck midnight. Detective Chen pulled her coat tighter.\n\n"Another one?" she asked.\n\nThe ghost nodded. "Third this month."\n\nShe knelt, her partner illuminating hidden details.\n\n"We're running out of time."\n\n"I know. Let's finish this."`,
+                'Business': `💼 **Business Analysis**\n\n### SWOT\n- Strengths: Market position\n- Weaknesses: Geographic reach\n- Opportunities: Emerging markets\n- Threats: Competition\n\n**Priority:** HIGH 🚀`,
+                'Research': `🔬 **Research**\n\n**Topic:** ${f}\n\n### Literature Review\n1. Emerging consensus on frameworks\n2. ML improved accuracy by 28%\n3. Gaps in long-term implications\n\n### Next: Primary research + peer review`,
+                'Customer Support': `🎧 **Support Response**\n\n**Query:** ${f}\n\nSteps:\n1. Verify account settings\n2. Clear cache\n3. Try alternative method\n\n**Status:** Resolved ✅`,
+                'Education': `📚 **Lesson Plan**\n\n**Topic:** ${f}\n\n### Objectives\n1. Understand concepts\n2. Apply to scenarios\n3. Evaluate approaches\n\n### Outline: Foundation → Application → Assessment`
+            };
+            return r[agent.category] || r['Content Creation'];
+        }
+
+        function streamOutput(text) {
+            if (streamingTimeout) clearTimeout(streamingTimeout);
+            const el = $('runOutputContent');
+            el.textContent = '';
+            let i = 0;
+            const sp = 8 + Math.random() * 15;
+
+            function type() {
+                if (i < text.length) {
+                    el.textContent += text.charAt(i++);
+                    const c = el.querySelector('.cursor-blink');
+                    if (c) c.remove();
+                    const s = document.createElement('span');
+                    s.className = 'cursor-blink';
+                    el.appendChild(s);
+                    streamingTimeout = setTimeout(type, sp);
+                } else { const c = el.querySelector('.cursor-blink'); if (c) c.remove(); }
+            }
+            type();
+        }
+
+        // ==================== UI RENDERING ====================
+        function refreshAllUI() {
+            if (!currentFirebaseUser) return;
+            const av = $('userAvatar');
+            av.innerHTML = currentUserProfile?.photoURL ? `<img src="${escapeHtml(currentUserProfile.photoURL)}" alt="Avatar">` :
+                (currentFirebaseUser.email?.charAt(0) || 'U').toUpperCase();
+            $('adminNavItem').style.display = currentUserProfile?.role === 'admin' ? 'flex' : 'none';
+            if (currentUserProfile?.role !== 'admin' && activePanel === 'admin') navigateTo('dashboard', qs(
+                '.nav-item[data-panel="dashboard"]'));
+            renderDashboard();
+            renderMarketplace();
+            populateRunAgentSelect();
+            renderMyAgentsList();
+            if (activePanel === 'admin') renderAdminPanel();
+        }
+
+        function renderDashboard() {
+            if (!currentUserProfile) return;
+            const pub = allAgents.filter(a => a.published);
+            const my = allAgents.filter(a => a.creatorId === currentFirebaseUser?.uid);
+            $('statTotalRuns').textContent = currentUserProfile.totalRuns || 0;
+            $('statAgents').textContent = pub.length;
+            $('statMyAgents').textContent = my.length;
+            $('statApiStatus').textContent = currentUserProfile.apiKey ? '✅ Active' : '⚠️ Not Set';
+            $('statApiStatus').style.color = currentUserProfile.apiKey ? 'var(--green)' : 'var(--orange)';
+            $('apiKeyDisplay').textContent = currentUserProfile.apiKey ? maskApiKey(currentUserProfile.apiKey) : 'No API key set';
+            const tbody = $('recentUsageTable');
+            tbody.innerHTML = allUsage.length === 0 ? '<tr><td colspan="3" style="color:var(--text-muted);text-align:center;">No usage yet</td></tr>' :
+                allUsage.slice(0, 8).map(u => `<tr><td>${escapeHtml(u.agentName)}</td><td>${formatDate(u.timestamp)}</td><td><span class="badge badge-green">${u.status||'Completed'}</span></td></tr>`)
+                .join('');
+        }
+
+        function renderMarketplace() {
+            const s = ($('marketSearch')?.value || '').toLowerCase();
+            const f = qs('.filter-pill.active')?.dataset?.category || 'all';
+            let agents = allAgents.filter(a => a.published);
+            if (f !== 'all') agents = agents.filter(a => a.category === f);
+            if (s) agents = agents.filter(a => a.name?.toLowerCase().includes(s) || a.description?.toLowerCase().includes(
+                s) || (a.tags || []).some(t => t.toLowerCase().includes(s)));
+            const grid = $('marketplaceGrid');
+            const icons = { 'Content Creation': '📝', 'Data Analysis': '📊', 'Code Assistant': '💻', 'Creative Writing': '✨',
+                'Business': '💼', 'Research': '🔬', 'Customer Support': '🎧', 'Education': '📚' };
+            grid.innerHTML = agents.length === 0 ?
+                '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted);">No agents found.</div>' :
+                agents.map(a => `
+                <div class="agent-card"><div class="agent-icon" style="background:var(--accent-glow);">${icons[a.category]||'🤖'}</div><div class="agent-title">${escapeHtml(a.name)}</div><div class="agent-desc">${escapeHtml(a.description)}</div><div class="agent-meta"><span class="badge badge-purple">${escapeHtml(a.category)}</span><span style="font-size:0.75rem;color:var(--text-muted);">by ${escapeHtml(a.creatorEmail?.split('@')[0]||'Unknown')}</span><span class="badge badge-green">${a.runCount||0} runs</span></div><button class="btn btn-primary btn-sm" onclick="selectAgentToRun('${a.id}');navigateTo('run-agent',document.querySelector('.nav-item[data-panel=\\'run-agent\\']'));">▶ Run Agent</button></div>`)
+                .join('');
+            const cats = ['all', ...new Set(allAgents.filter(a => a.published).map(a => a.category))];
+            $('filterPills').innerHTML = cats.map(c => `<button class="filter-pill${f===c?' active':''}" data-category="${c}" onclick="setMarketFilter('${c}',this)">${c==='all'?'All':escapeHtml(c)}</button>`)
+                .join('');
+        }
+
+        function setMarketFilter(cat, el) { qsa('.filter-pill').forEach(p => p.classList.remove('active')); if (el) el
+                .classList.add('active');
+            renderMarketplace(); }
+
+        function renderMyAgentsList() {
+            if (!currentFirebaseUser) return;
+            const my = allAgents.filter(a => a.creatorId === currentFirebaseUser.uid);
+            $('myAgentsList').innerHTML = my.length === 0 ?
+                '<div style="color:var(--text-muted);padding:12px;">No agents created yet.</div>' :
+                my.map(a => `
+                <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong>${escapeHtml(a.name)}</strong><span class="badge badge-purple" style="margin-left:8px;">${escapeHtml(a.category)}</span><span class="badge ${a.published?'badge-green':'badge-orange'}" style="margin-left:4px;">${a.published?'Published':'Draft'}</span></div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="editAgent('${a.id}')">✏️ Edit</button><button class="btn btn-danger btn-sm" onclick="deleteAgent('${a.id}')">🗑️</button></div></div>`)
+                .join('');
+        }
+
+        function populateRunAgentSelect() {
+            $('runAgentSelect').innerHTML = '<option value="">— Choose an agent —</option>' + allAgents.filter(a => a.published)
+                .map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${escapeHtml(a.category)})</option>`).join('');
+        }
+
+        function renderAdminPanel() {
+            if (!currentUserProfile || currentUserProfile.role !== 'admin') {
+                $('panel-admin').innerHTML =
+                    '<div class="card" style="text-align:center;padding:40px;"><h3>🔒 Access Denied</h3><p style="color:var(--text-muted);">Admin privileges required.</p></div>';
+                return;
+            }
+            db.collection('users').get().then(snap => {
+                const users = [];
+                snap.forEach(d => users.push({ id: d.id, ...d.data() }));
+                $('adminUserTable').innerHTML = users.map(u => `<tr><td>${escapeHtml(u.email)}</td><td><span class="badge ${u.role==='admin'?'badge-red':'badge-accent'}">${escapeHtml(u.role||'user')}</span></td><td>${u.apiKey?'✅':'❌'}</td><td>${formatDate(u.createdAt)}</td><td>${u.totalRuns||0}</td></tr>`)
+                    .join('');
+                $('adminStatsGrid').innerHTML =
+                    `<div class="card stat-card"><div class="stat-value">${users.length}</div><div class="stat-label">Total Users</div></div><div class="card stat-card"><div class="stat-value">${allAgents.length}</div><div class="stat-label">Total Agents</div></div><div class="card stat-card"><div class="stat-value">${users.reduce((s,u)=>s+(u.totalRuns||0),0)}</div><div class="stat-label">Total Runs</div></div><div class="card stat-card"><div class="stat-value">${allAgents.filter(a=>!a.published).length}</div><div class="stat-label">Pending Approvals</div></div>`;
+            });
+            db.collection('usage').where('timestamp', '>=', new Date(Date.now() - 7 * 86400000)).get().then(snap => {
+                const days = {};
+                for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000);
+                    days[d.toLocaleDateString('en-US', { weekday: 'short' })] = 0; }
+                snap.forEach(doc => { const d = doc.data().timestamp?.toDate() || new Date(); const k = d
+                        .toLocaleDateString('en-US', { weekday: 'short' }); if (days[k] !== undefined) days[
+                        k]++; });
+                const mx = Math.max(...Object.values(days), 1);
+                $('adminBarChart').innerHTML = Object.entries(days).map(([l, v]) =>
+                    `<div class="bar-col"><div class="bar-fill" style="height:${(v/mx)*100}%;background:var(--accent);"></div><span class="bar-label">${l}</span></div>`
+                    ).join('');
+            });
+            const drafts = allAgents.filter(a => !a.published);
+            $('adminApprovalTable').innerHTML = drafts.length === 0 ?
+                '<tr><td colspan="5" style="color:var(--text-muted);text-align:center;">No pending approvals</td></tr>' :
+                drafts.map(a => `<tr><td>${escapeHtml(a.name)}</td><td>${escapeHtml(a.creatorEmail||'Unknown')}</td><td><span class="badge badge-purple">${escapeHtml(a.category)}</span></td><td><span class="badge badge-orange">Draft</span></td><td><button class="btn btn-primary btn-sm" onclick="approveAgent('${a.id}')">✅ Approve</button></td></tr>`)
+                .join('');
+        }
+
+        function openProfileModal() {
+            if (!currentUserProfile) return;
+            $('profileInfo').innerHTML =
+                `<p><strong>Email:</strong> ${escapeHtml(currentUserProfile.email)}</p><p><strong>Role:</strong> <span class="badge badge-accent">${escapeHtml(currentUserProfile.role||'user')}</span></p><p><strong>API Key:</strong> ${currentUserProfile.apiKey?maskApiKey(currentUserProfile.apiKey):'Not set'}</p><p><strong>Joined:</strong> ${formatDate(currentUserProfile.createdAt)}</p><p><strong>Total Runs:</strong> ${currentUserProfile.totalRuns||0}</p>`;
+            $('profileModalOverlay').style.display = 'flex';
+        }
+
+        function closeProfileModal() { $('profileModalOverlay').style.display = 'none'; }
+
+        // ==================== NAVIGATION ====================
+        function navigateTo(panelName, navItemEl) {
+            activePanel = panelName;
+            qsa('.panel').forEach(p => p.classList.remove('active'));
+            const panel = $('panel-' + panelName);
+            if (panel) panel.classList.add('active');
+            qsa('.nav-item[data-panel]').forEach(n => n.classList.remove('active'));
+            if (navItemEl) navItemEl.classList.add('active');
+            else { const f = qs(`.nav-item[data-panel="${panelName}"]`); if (f) f.classList.add('active'); }
+            const titles = { 'dashboard': 'Dashboard', 'marketplace': 'Marketplace', 'create-agent': 'Create Agent',
+                'run-agent': 'Run Agent', 'admin': 'Admin Panel' };
+            $('pageTitle').textContent = titles[panelName] || 'AgentHub';
+            if (panelName === 'marketplace') renderMarketplace();
+            if (panelName === 'run-agent') populateRunAgentSelect();
+            if (panelName === 'dashboard') renderDashboard();
+            if (panelName === 'admin') renderAdminPanel();
+            if (panelName === 'create-agent') renderMyAgentsList();
+            if (window.innerWidth <= 1024) closeMobileSidebar();
+            $('contentArea').scrollTop = 0;
+        }
+
+        function toggleSidebar() {
+            const sb = $('sidebar');
+            sb.classList.toggle('collapsed');
+            localStorage.setItem('agenthub_sidebar_collapsed', sb.classList.contains('collapsed'));
+        }
+
+        function toggleMobileSidebar() {
+            const sb = $('sidebar');
+            const ov = $('sidebarOverlay');
+            if (sb.classList.contains('mobile-open')) { sb.classList.remove('mobile-open');
+                ov.classList.remove('show'); } else { sb.classList.add('mobile-open');
+                sb.classList.remove('collapsed');
+                ov.classList.add('show'); }
+        }
+
+        function closeMobileSidebar() { $('sidebar').classList.remove('mobile-open');
+            $('sidebarOverlay').classList.remove('show'); }
+
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme');
+            const nxt = cur === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', nxt);
+            localStorage.setItem('agenthub_theme', nxt);
+            $('themeToggleBtn').textContent = nxt === 'dark' ? '☀️' : '🌙';
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        $('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+        $('profileModalOverlay').addEventListener('click', function(e) { if (e.target === this) closeProfileModal(); });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && $('authModalOverlay').style.display === 'flex' && document.activeElement
+                ?.tagName === 'INPUT') handleEmailAuth();
+        });
+
+        // ==================== INIT ====================
+        function init() {
+            const theme = localStorage.getItem('agenthub_theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            $('themeToggleBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+            const collapsed = localStorage.getItem('agenthub_sidebar_collapsed') === 'true';
+            if (collapsed) $('sidebar').classList.add('collapsed');
+            if (window.innerWidth <= 1024) $('sidebar').classList.remove('collapsed');
+            initAuthListener();
+        }
+
+        // Expose to global
+        window.navigateTo = navigateTo;
+        window.toggleSidebar = toggleSidebar;
+        window.toggleMobileSidebar = toggleMobileSidebar;
+        window.toggleTheme = toggleTheme;
+        window.toggleAuthMode = toggleAuthMode;
+        window.handleEmailAuth = handleEmailAuth;
+        window.signInWithGoogle = signInWithGoogle;
+        window.handleLogout = handleLogout;
+        window.saveApiKey = saveApiKey;
+        window.clearApiKey = clearApiKey;
+        window.openProfileModal = openProfileModal;
+        window.closeProfileModal = closeProfileModal;
+        window.addInputField = addInputField;
+        window.onFieldTypeChange = onFieldTypeChange;
+        window.saveAgent = saveAgent;
+        window.resetAgentForm = resetAgentForm;
+        window.editAgent = editAgent;
+        window.deleteAgent = deleteAgent;
+        window.selectAgentToRun = selectAgentToRun;
+        window.onRunAgentSelected = onRunAgentSelected;
+        window.executeAgent = executeAgent;
+        window.setMarketFilter = setMarketFilter;
+        window.approveAgent = approveAgent;
+        window.renderMarketplace = renderMarketplace;
+        window.renderMyAgentsList = renderMyAgentsList;
+        window.populateRunAgentSelect = populateRunAgentSelect;
+        window.renderDashboard = renderDashboard;
+        window.renderAdminPanel = renderAdminPanel;
+
+        init();
+        console.log('🚀 AgentHub Live — agenthub-685de.firebaseapp.com');
+        console.log('📊 Firestore: users, agents, usage');
+        console.log('🔐 Auth: Google + Email/Password');
+        console.log('🛡️ Admin: Set role="admin" in Firestore users collection');
+    </script>
+</body>
+</html>
